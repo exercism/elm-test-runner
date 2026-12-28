@@ -15,9 +15,12 @@ ENV PATH="/opt/test-runner/bin:${PATH}"
 RUN curl -L -o bin/jq https://github.com/stedolan/jq/releases/download/jq-1.6/jq-linux64 \
   && chmod +x bin/jq
 
-# Install elm
+# Install elm, wrapped to run on one thread.
+# On several threads, it sometimes crashes while it sets up elm-stuff: https://github.com/elm/compiler/issues/2279
 RUN curl -L -o elm.gz https://github.com/elm/compiler/releases/download/0.19.1/binary-for-linux-64-bit.gz \
-  && gunzip -c elm.gz > bin/elm \
+  && gunzip -c elm.gz > bin/elm-compiler \
+  && chmod +x bin/elm-compiler \
+  && printf '#!/bin/sh\nexec /opt/test-runner/bin/elm-compiler "$@" +RTS -N1 -RTS\n' > bin/elm \
   && chmod +x bin/elm
 
 # Install elm-test-rs
